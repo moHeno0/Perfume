@@ -1,0 +1,25 @@
+@using System.Globalization
+@model OrderDetailsDto
+@{
+    ViewData["Title"] = "Demo payment";
+}
+
+<div class="pf-auth reveal">
+    <div class="pf-panel">
+        <span class="pf-chip">Demo mode</span>
+        <h1 class="pf-title pf-auth-title mt-3">Simulated payment</h1>
+        <p class="text-muted">
+            This page stands in for the real Paymob checkout while developing. It exists only when
+            <code>Paymob:Mode</code> is <code>Demo</code> in Development. No real money will be charged.
+        </p>
+
+        <div class="pf-sum-row"><span>Order</span><bdi>@Model.OrderNumber</bdi></div>
+        <div class="pf-sum-row pf-sum-total"><span>Amount</span><bdi>@CatalogLabels.Money(Model.Total, Model.Currency, false)</bdi></div>
+
+        <form asp-controller="DemoPayment" asp-action="Complete" asp-route-orderNumber="@Model.OrderNumber" method="post" class="d-grid gap-2 mt-4">
+            <button type="submit" name="outcome" value="success" class="btn btn-dark btn-lg">Pay successfully</button>
+            <button type="submit" name="outcome" value="failed" class="btn btn-outline-dark btn-lg">Simulate a failed payment</button>
+            <a asp-controller="Orders" asp-action="Details" asp-route-orderNumber="@Model.OrderNumber" class="btn btn-link btn-sm">Cancel</a>
+        </form>
+    </div>
+</div>

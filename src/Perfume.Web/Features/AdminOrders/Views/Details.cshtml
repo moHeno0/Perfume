@@ -1,0 +1,129 @@
+@using System.Globalization
+@model OrderDetailsDto
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = Model.OrderNumber;
+    var governorate = Governorates.All.FirstOrDefault(g => g.En == Model.ShipGovernorate);
+
+    OrderStatus[] actions = Model.Status switch
+    {
+        OrderStatus.Pending => (Model.PaymentMethod == PaymentMethod.Online && Model.PaymentStatus != PaymentStatus.Paid)
+            ? new[] { OrderStatus.Cancelled }
+            : new[] { OrderStatus.Confirmed, OrderStatus.Cancelled },
+        OrderStatus.Confirmed => new[] { OrderStatus.Shipped, OrderStatus.Cancelled },
+        OrderStatus.Shipped => new[] { OrderStatus.Delivered },
+        _ => Array.Empty<OrderStatus>()
+    };
+
+    string ActionLabel(OrderStatus s) => s switch
+    {
+        OrderStatus.Confirmed => ar ? "تأكيد الطلب" : "Confirm order",
+        OrderStatus.Shipped => ar ? "تم الشحن" : "Mark as shipped",
+        OrderStatus.Delivered => ar ? "تم التسليم" : "Mark as delivered",
+        _ => ar ? "إلغاء الطلب" : "Cancel order"
+    };
+}
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="alert alert-info">@message</div>
+}
+
+<nav class="mb-3">
+    <a asp-action="Index">← @(ar ? "كل الطلبات" : "All orders")</a>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h1 class="h3 m-0">@(ar ? "طلب" : "Order") <bdi>@Model.OrderNumber</bdi></h1>
+    <span class="badge fs-6 @OrderLabels.BadgeClass(Model.Status)">@OrderLabels.For(Model.Status, ar)</span>
+</div>
+
+@if (actions.Length > 0)
+{
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        @foreach (var next in actions)
+        {
+            <form asp-action="UpdateStatus" asp-route-orderNumber="@Model.OrderNumber" method="post" class="m-0"
+                  data-confirm="@(next == OrderStatus.Cancelled ? (ar ? "هل أنت متأكد من إلغاء الطلب؟ سيتم إرجاع المخزون." : "Cancel this order? Stock will be returned.") : null)">
+                <input type="hidden" name="status" value="@next" />
+                <button type="submit" class="btn @(next == OrderStatus.Cancelled ? "btn-outline-danger" : "btn-dark")">@ActionLabel(next)</button>
+            </form>
+        }
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>@(ar ? "المنتج" : "Product")</th>
+                        <th>@(ar ? "السعر" : "Price")</th>
+                        <th>@(ar ? "الكمية" : "Qty")</th>
+                        <th>@(ar ? "الإجمالي" : "Total")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="text-muted small">@item.LocalBrand(culture)</div>
+                                <div class="fw-semibold">@item.LocalName(culture) <span class="text-muted fw-normal">· <bdi>@item.SizeMl ml</bdi></span></div>
+                            </td>
+                            <td><bdi>@CatalogLabels.Money(item.UnitPrice, Model.Currency, ar)</bdi></td>
+                            <td>@item.Quantity</td>
+                            <td><bdi>@CatalogLabels.Money(item.LineTotal, Model.Currency, ar)</bdi></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="border-top pt-3">
+            <div class="d-flex justify-content-between">
+                <span>@(ar ? "الإجمالي الفرعي" : "Subtotal")</span>
+                <bdi>@CatalogLabels.Money(Model.Subtotal, Model.Currency, ar)</bdi>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span>@(ar ? "الشحن" : "Shipping")</span>
+                <span>@(Model.ShippingFee == 0 ? (ar ? "مجاني" : "Free") : CatalogLabels.Money(Model.ShippingFee, Model.Currency, ar))</span>
+            </div>
+            <div class="d-flex justify-content-between fs-5 fw-semibold mt-2">
+                <span>@(ar ? "الإجمالي" : "Total")</span>
+                <bdi>@CatalogLabels.Money(Model.Total, Model.Currency, ar)</bdi>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h6">@(ar ? "بيانات العميل" : "Customer")</h2>
+                <div>@Model.ShipFullName</div>
+                <div><a href="tel:@Model.ShipPhone" class="text-decoration-none"><bdi>@Model.ShipPhone</bdi></a></div>
+                <div>@Model.ShipAddressLine</div>
+                <div>@Model.ShipCity، @(ar && governorate is not null ? governorate.Ar : Model.ShipGovernorate)</div>
+                @if (!string.IsNullOrWhiteSpace(Model.ShipNotes))
+                {
+                    <div class="text-muted small mt-2">@Model.ShipNotes</div>
+                }
+
+                <h2 class="h6 mt-4">@(ar ? "الدفع" : "Payment")</h2>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span>@OrderLabels.For(Model.PaymentMethod, ar)</span>
+                    <span class="badge @OrderLabels.PaymentBadgeClass(Model.PaymentMethod, Model.PaymentStatus)">@OrderLabels.PaymentLabel(Model.PaymentMethod, Model.PaymentStatus, ar)</span>
+                </div>
+                @if (Model.PaymentStatus == PaymentStatus.RefundDue)
+                {
+                    <div class="alert alert-warning mt-2 mb-0 small">@(ar ? "مطلوب استرداد المبلغ للعميل من لوحة Paymob." : "Refund this customer from the Paymob dashboard.")</div>
+                }
+
+                <h2 class="h6 mt-4">@(ar ? "تاريخ الطلب" : "Placed on")</h2>
+                <div><bdi>@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</bdi></div>
+            </div>
+        </div>
+    </div>
+</div>

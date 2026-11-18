@@ -1,0 +1,88 @@
+@using System.Globalization
+@model AdminProductDto
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var count = Model.Images.Count;
+}
+
+<section>
+    <h2 class="h5 mb-1">@(ar ? "صور المنتج" : "Product images")</h2>
+    <p class="text-muted small">
+        @(ar
+            ? "الصورة الأولى هي الصورة الرئيسية. الصيغ المقبولة: JPEG وPNG وWebP حتى 5 ميجا للصورة، وبحد أقصى 40 صورة."
+            : "The first image is the main one. Accepted: JPEG, PNG and WebP up to 5 MB each, max 40 images.")
+    </p>
+
+    <form asp-action="UploadImages" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data"
+          class="d-flex flex-wrap gap-2 align-items-center mb-4">
+        <input type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple required class="form-control" style="max-width:440px" />
+        <button type="submit" class="btn btn-dark">@(ar ? "رفع الصور" : "Upload images")</button>
+    </form>
+
+    @if (count == 0)
+    {
+        <p class="text-muted">@(ar ? "لا توجد صور بعد. المنتج بيظهر دلوقتي بالزجاجة الـ 3D الافتراضية." : "No images yet. The product currently shows the default 3D bottle.")</p>
+    }
+    else
+    {
+        <div class="pf-admin-images mb-4">
+            @for (var i = 0; i < count; i++)
+            {
+                var img = Model.Images[i];
+                <div class="pf-admin-img">
+                    <img src="@MediaUrl.For(img.FileName)" alt="" loading="lazy" />
+                    <div class="pf-admin-img-bar">
+                        <span class="small text-muted">#@(i + 1)</span>
+                        <div class="d-flex gap-1">
+                            <form asp-action="MoveImage" asp-route-id="@Model.Id" asp-route-imageId="@img.Id" method="post" class="m-0">
+                                <input type="hidden" name="delta" value="-1" />
+                                <button type="submit" class="btn btn-sm btn-outline-dark px-2" disabled="@(i == 0)" aria-label="@(ar ? "تحريك للأمام" : "Move earlier")">↑</button>
+                            </form>
+                            <form asp-action="MoveImage" asp-route-id="@Model.Id" asp-route-imageId="@img.Id" method="post" class="m-0">
+                                <input type="hidden" name="delta" value="1" />
+                                <button type="submit" class="btn btn-sm btn-outline-dark px-2" disabled="@(i == count - 1)" aria-label="@(ar ? "تحريك للخلف" : "Move later")">↓</button>
+                            </form>
+                            <form asp-action="DeleteImage" asp-route-id="@Model.Id" asp-route-imageId="@img.Id" method="post" class="m-0"
+                                  data-confirm="@(ar ? "حذف هذه الصورة؟" : "Delete this image?")">
+                                <button type="submit" class="btn btn-sm btn-outline-danger px-2" aria-label="@(ar ? "حذف" : "Delete")">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h3 class="h6">@(ar ? "لفّة 360°" : "360° spin")</h3>
+            <p class="text-muted small mb-3">
+                @(ar
+                    ? "لما تفعّلها، الصور بتتعرض كأنها المنتج بيلف على طبق دوّار، والعميل يسحب لتدويره. محتاجة 4 صور على الأقل، والأفضل من 24 لـ 36 صورة بالترتيب."
+                    : "When enabled, the images play as a turntable and the customer can drag to rotate. Needs at least 4 images; 24–36 in sequence looks smoothest.")
+            </p>
+
+            <form asp-action="SetSpin" asp-route-id="@Model.Id" method="post" class="d-flex align-items-center gap-3">
+                <input type="hidden" name="enabled" value="@((!Model.Spin360).ToString().ToLowerInvariant())" />
+                <button type="submit" class="btn @(Model.Spin360 ? "btn-outline-dark" : "btn-dark")" disabled="@(!Model.Spin360 && count < 4)">
+                    @(Model.Spin360 ? (ar ? "إيقاف اللفّة" : "Disable spin") : (ar ? "تفعيل اللفّة 360°" : "Enable 360° spin"))
+                </button>
+                <span class="badge @(Model.Spin360 ? "bg-success" : "bg-secondary")">@(Model.Spin360 ? (ar ? "مفعّلة" : "On") : (ar ? "متوقفة" : "Off"))</span>
+            </form>
+        </div>
+    </div>
+
+    <details class="mb-2">
+        <summary class="fw-semibold">@(ar ? "إزاي أصوّر لفّة 360° بالموبايل؟" : "How do I shoot a 360° spin with a phone?")</summary>
+        <ol class="mt-2 text-muted small">
+            <li>@(ar ? "حط الزجاجة على طبق دوّار (أو قاعدة بتلف) قدام خلفية سادة، وثبّت الموبايل على حامل." : "Place the bottle on a turntable in front of a plain background; fix the phone on a tripod.")</li>
+            <li>@(ar ? "نفس الإضاءة والزاوية والمسافة في كل اللقطات." : "Keep the same light, angle and distance for every shot.")</li>
+            <li>@(ar ? "صوّر فيديو لدورة كاملة (حوالي 12 ثانية)، أو 24–36 صورة كل 10–15 درجة." : "Record one full turn (about 12 seconds) or take 24–36 photos every 10–15 degrees.")</li>
+            <li>
+                @(ar ? "لو صورت فيديو، استخرج منه صور بالأمر ده (ffmpeg):" : "If you recorded a video, extract frames with ffmpeg:")
+                <code dir="ltr" class="d-block mt-1">ffmpeg -i bottle.mp4 -vf fps=3 frame_%02d.jpg</code>
+            </li>
+            <li>@(ar ? "ارفع كل الصور مرة واحدة. بيتم ترتيبها بالاسم (frame_01 ثم frame_02...)." : "Upload them all at once. They are sorted by file name (frame_01, frame_02, ...).")</li>
+        </ol>
+    </details>
+</section>

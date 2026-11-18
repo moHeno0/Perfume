@@ -1,0 +1,128 @@
+@using System.Globalization
+@model OrderDetailsDto
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = Model.OrderNumber;
+    var governorate = Governorates.All.FirstOrDefault(g => g.En == Model.ShipGovernorate);
+
+    var steps = new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Shipped, OrderStatus.Delivered };
+    var current = Model.Status == OrderStatus.Cancelled ? -1 : Array.IndexOf(steps, Model.Status);
+}
+
+@if (TempData["OrderPlaced"] is true)
+{
+    <div class="alert alert-success">
+        <strong>@(ar ? "تم استلام طلبك بنجاح!" : "Thank you! Your order has been placed.")</strong>
+        @(ar ? "هنتواصل معاك لتأكيد الشحن." : "We'll contact you to confirm delivery.")
+    </div>
+}
+
+@if (TempData["PaymentSuccess"] is string paySuccess)
+{
+    <div class="alert alert-success">@paySuccess</div>
+}
+@if (TempData["PaymentInfo"] is string payInfo)
+{
+    <div class="alert alert-info">@payInfo</div>
+}
+@if (TempData["PaymentError"] is string payError)
+{
+    <div class="alert alert-danger">@payError</div>
+}
+
+<nav class="mb-3 small">
+    <a class="pf-link-arrow" asp-action="Index">← @(ar ? "كل الطلبات" : "All orders")</a>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <span class="pf-eyebrow">@(ar ? "طلب" : "Order")</span>
+        <h1 class="pf-title mt-1 mb-0"><bdi>@Model.OrderNumber</bdi></h1>
+    </div>
+    <span class="badge fs-6 @OrderLabels.BadgeClass(Model.Status)">@OrderLabels.For(Model.Status, ar)</span>
+</div>
+
+<div class="pf-panel mb-4 reveal">
+    @if (Model.Status == OrderStatus.Cancelled)
+    {
+        <p class="mb-0">@(ar ? "تم إلغاء هذا الطلب." : "This order was cancelled.")</p>
+    }
+    else
+    {
+        <ol class="pf-timeline">
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                <li class="@(i <= current ? "is-done" : "") @(i == current ? "is-current" : "")">
+                    <span class="dot"></span>
+                    <span>@OrderLabels.For(steps[i], ar)</span>
+                </li>
+            }
+        </ol>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="pf-panel reveal">
+            <h2 class="pf-panel-title">@(ar ? "المنتجات" : "Items")</h2>
+
+            @foreach (var item in Model.Items)
+            {
+                <div class="pf-sum-line">
+                    <div class="pf-sum-name">
+                        <div class="text-muted small">@item.LocalBrand(culture)</div>
+                        <div class="fw-semibold">@item.LocalName(culture) <span class="text-muted fw-normal">· <bdi>@item.SizeMl ml</bdi></span></div>
+                        <div class="text-muted small">@item.Quantity × <bdi>@CatalogLabels.Money(item.UnitPrice, Model.Currency, ar)</bdi></div>
+                    </div>
+                    <bdi>@CatalogLabels.Money(item.LineTotal, Model.Currency, ar)</bdi>
+                </div>
+            }
+
+            <hr />
+            <div class="pf-sum-row"><span>@(ar ? "الإجمالي الفرعي" : "Subtotal")</span><bdi>@CatalogLabels.Money(Model.Subtotal, Model.Currency, ar)</bdi></div>
+            <div class="pf-sum-row">
+                <span>@(ar ? "الشحن" : "Shipping")</span>
+                <span>@(Model.ShippingFee == 0 ? (ar ? "مجاني" : "Free") : CatalogLabels.Money(Model.ShippingFee, Model.Currency, ar))</span>
+            </div>
+            <div class="pf-sum-row pf-sum-total"><span>@(ar ? "الإجمالي" : "Total")</span><bdi>@CatalogLabels.Money(Model.Total, Model.Currency, ar)</bdi></div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="pf-panel reveal">
+            <h2 class="pf-panel-title">@(ar ? "بيانات الشحن" : "Shipping to")</h2>
+            <div class="fw-semibold">@Model.ShipFullName</div>
+            <div><bdi>@Model.ShipPhone</bdi></div>
+            <div>@Model.ShipAddressLine</div>
+            <div>@Model.ShipCity، @(ar && governorate is not null ? governorate.Ar : Model.ShipGovernorate)</div>
+            @if (!string.IsNullOrWhiteSpace(Model.ShipNotes))
+            {
+                <div class="text-muted small mt-2">@Model.ShipNotes</div>
+            }
+
+            <h2 class="pf-panel-title mt-4">@(ar ? "الدفع" : "Payment")</h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span>@OrderLabels.For(Model.PaymentMethod, ar)</span>
+                <span class="badge @OrderLabels.PaymentBadgeClass(Model.PaymentMethod, Model.PaymentStatus)">@OrderLabels.PaymentLabel(Model.PaymentMethod, Model.PaymentStatus, ar)</span>
+            </div>
+
+            @{
+                var canPay = Model.PaymentMethod == PaymentMethod.Online
+                    && Model.Status == OrderStatus.Pending
+                    && (Model.PaymentStatus == PaymentStatus.Pending || Model.PaymentStatus == PaymentStatus.Failed)
+                    && Model.CreatedAtUtc.Add(PaymentService.PaymentWindow) > DateTime.UtcNow;
+            }
+            @if (canPay)
+            {
+                <form asp-controller="Payments" asp-action="Start" asp-route-orderNumber="@Model.OrderNumber" method="post" class="mt-3">
+                    <button type="submit" class="btn btn-dark w-100">@(ar ? "ادفع الآن" : "Pay now")</button>
+                </form>
+                <p class="pf-note">@(ar ? "الطلب محجوز لك لمدة 30 دقيقة من وقت إنشائه، وبعدها بيتلغي تلقائي." : "Your order is held for 30 minutes from when it was placed, then it is cancelled automatically.")</p>
+            }
+
+            <h2 class="pf-panel-title mt-4">@(ar ? "تاريخ الطلب" : "Placed on")</h2>
+            <div><bdi>@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) UTC</bdi></div>
+        </div>
+    </div>
+</div>

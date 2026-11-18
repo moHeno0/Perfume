@@ -1,0 +1,27 @@
+@using System.Globalization
+@model int
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+
+    var (title, text) = Model switch
+    {
+        404 => (ar ? "الصفحة غير موجودة" : "Page not found",
+                ar ? "الرابط اللي فتحته غير صحيح أو الصفحة اتنقلت." : "The link may be wrong, or the page has moved."),
+        403 => (ar ? "غير مسموح" : "Access denied",
+                ar ? "مفيش عندك صلاحية لفتح الصفحة دي." : "You don't have permission to view this page."),
+        429 => (ar ? "طلبات كتير" : "Too many requests",
+                ar ? "استنى شوية وحاول تاني." : "Please wait a moment and try again."),
+        _ => (ar ? "حصلت مشكلة" : "Something went wrong",
+              ar ? "حاول تاني بعد شوية." : "Please try again in a little while.")
+    };
+
+    ViewData["Title"] = title;
+}
+
+<div class="pf-empty">
+    <div class="pf-empty-art"><partial name="_BottleArt" model="@("#c98a3b")" /></div>
+    <span class="pf-chip">@Model</span>
+    <h1 class="pf-title mt-3">@title</h1>
+    <p class="text-muted">@text</p>
+    <a class="btn btn-dark btn-lg" asp-controller="Home" asp-action="Index">@(ar ? "الرئيسية" : "Back to home")</a>
+</div>

@@ -1,0 +1,49 @@
+@using System.Globalization
+@model LoginViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "تسجيل الدخول" : "Sign in";
+}
+
+<div class="pf-auth reveal">
+    <div class="pf-panel">
+        <div class="pf-auth-mark">P</div>
+        <h1 class="pf-title pf-auth-title">@(ar ? "أهلًا بعودتك" : "Welcome back")</h1>
+        <p class="text-muted">@(ar ? "سجّل دخولك لمتابعة طلباتك ومفضلتك." : "Sign in to follow your orders and wishlist.")</p>
+
+        <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">@(ar ? "البريد الإلكتروني" : "Email")</label>
+                <input asp-for="Email" class="form-control" autocomplete="username" dir="ltr" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">@(ar ? "كلمة المرور" : "Password")</label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" dir="ltr" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="form-check m-0">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label">@(ar ? "تذكرني" : "Remember me")</label>
+                </div>
+                <a asp-action="ForgotPassword" class="small">@(ar ? "نسيت كلمة المرور؟" : "Forgot password?")</a>
+            </div>
+
+            <button type="submit" class="btn btn-dark btn-lg w-100">@(ar ? "تسجيل الدخول" : "Sign in")</button>
+        </form>
+
+        <p class="mt-4 mb-0 text-center text-muted">
+            @(ar ? "ليس لديك حساب؟" : "No account yet?")
+            <a asp-action="Register" class="fw-semibold">@(ar ? "أنشئ حسابًا" : "Create one")</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

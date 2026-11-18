@@ -1,0 +1,43 @@
+@using System.Globalization
+@model IReadOnlyList<OrderSummaryDto>
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "طلباتي" : "My orders";
+}
+
+<div class="mb-4 reveal">
+    <span class="pf-chip">@(ar ? "سجل الطلبات" : "Order history")</span>
+    <h1 class="pf-title mt-3">@(ar ? "طلباتي" : "My orders")</h1>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="pf-empty reveal">
+        <div class="pf-empty-art"><partial name="_BottleArt" model="@("#3b6ea5")" /></div>
+        <h2 class="h4">@(ar ? "لا توجد طلبات بعد" : "No orders yet")</h2>
+        <p class="text-muted">@(ar ? "أول طلب ليك هيظهر هنا." : "Your first order will show up here.")</p>
+        <a class="btn btn-dark btn-lg" asp-controller="Catalog" asp-action="Index">@(ar ? "تصفح العطور" : "Browse perfumes")</a>
+    </div>
+}
+else
+{
+    <div class="pf-cart-list">
+        @foreach (var o in Model)
+        {
+            <a class="pf-order-card reveal" asp-action="Details" asp-route-orderNumber="@o.OrderNumber">
+                <div>
+                    <div class="pf-order-number"><bdi>@o.OrderNumber</bdi></div>
+                    <div class="pf-meta"><bdi>@o.CreatedAtUtc.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</bdi> · @(ar ? $"{o.ItemCount} قطعة" : $"{o.ItemCount} item(s)")</div>
+                </div>
+                <span class="d-flex flex-wrap gap-1">
+                    <span class="badge @OrderLabels.BadgeClass(o.Status)">@OrderLabels.For(o.Status, ar)</span>
+                    @if (o.PaymentMethod == PaymentMethod.Online && o.PaymentStatus != PaymentStatus.Paid)
+                    {
+                        <span class="badge @OrderLabels.PaymentBadgeClass(o.PaymentMethod, o.PaymentStatus)">@OrderLabels.PaymentLabel(o.PaymentMethod, o.PaymentStatus, ar)</span>
+                    }
+                </span>
+                <strong><bdi>@CatalogLabels.Money(o.Total, o.Currency, ar)</bdi></strong>
+            </a>
+        }
+    </div>
+}

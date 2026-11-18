@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Secrets and local data (never commit these)
+secrets.json
+appsettings.*.local.json
+.env
+src/Perfume.Web/App_Data/
+
+# Client libraries are restored with: libman restore
+src/Perfume.Web/wwwroot/lib/vendor/
+
+# Misc
+*.log
+TestResults/

@@ -1,0 +1,11 @@
+@using System.Globalization
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "تحقق من بريدك" : "Check your email";
+    var card = new StatusCardModel(
+        ar ? "تحقق من بريدك الإلكتروني" : "Check your email",
+        ar ? "لو الإيميل صحيح، بعتنالك رابط التأكيد. اضغط عليه لتفعيل حسابك، وتأكد من مجلد الرسائل غير المرغوبة."
+           : "If the address is valid, we've sent a confirmation link. Open it to activate your account, and check your spam folder too.",
+        ar ? "تسجيل الدخول" : "Sign in", "Account", "Login");
+}
+<partial name="_StatusCard" model="card" />

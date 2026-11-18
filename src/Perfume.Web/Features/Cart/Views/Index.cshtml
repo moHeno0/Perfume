@@ -1,0 +1,147 @@
+@using System.Globalization
+@model CartDto
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "السلة" : "Cart";
+
+    var hasItems = Model.ItemCount > 0;
+    var shipping = hasItems ? ShippingPolicy.Calculate(Model.Subtotal) : 0m;
+    var total = Model.Subtotal + shipping;
+    var remaining = ShippingPolicy.FreeShippingThreshold - Model.Subtotal;
+    var progress = (int)Math.Clamp(Model.Subtotal / ShippingPolicy.FreeShippingThreshold * 100m, 0m, 100m);
+}
+
+<div class="mb-4 reveal">
+    <span class="pf-chip">@(ar ? $"{Model.ItemCount} قطعة" : $"{Model.ItemCount} item(s)")</span>
+    <h1 class="pf-title mt-3">@(ar ? "سلة التسوق" : "Shopping cart")</h1>
+</div>
+
+@if (TempData["CartMessage"] is string message)
+{
+    <div class="alert alert-warning">@message</div>
+}
+
+@if (Model.Lines.Count == 0)
+{
+    <div class="pf-empty reveal">
+        <div class="pf-empty-art"><partial name="_BottleArt" model="@("#c98a3b")" /></div>
+        <h2 class="h4">@(ar ? "سلتك فارغة" : "Your cart is empty")</h2>
+        <p class="text-muted">@(ar ? "اختار عطرك المفضل وأضفه للسلة." : "Pick a fragrance you love and add it here.")</p>
+        <a class="btn btn-dark btn-lg" asp-controller="Catalog" asp-action="Index">@(ar ? "تصفح العطور" : "Browse perfumes")</a>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="pf-cart-list">
+                @foreach (var line in Model.Lines)
+                {
+                    var max = Math.Min(CartService.MaxQuantityPerLine, line.StockQuantity);
+
+                    <article class="pf-cart-item reveal">
+                        <a class="pf-cart-thumb" asp-controller="Catalog" asp-action="Details" asp-route-slug="@line.PerfumeSlug" aria-label="@line.LocalName(culture)">
+                            @if (line.ImageFileName is { } image)
+                            {
+                                <img src="@MediaUrl.For(image)" alt="" loading="lazy" decoding="async" />
+                            }
+                            else
+                            {
+                                <partial name="_BottleArt" model="@("#c98a3b")" />
+                            }
+                        </a>
+
+                        <div class="pf-cart-info">
+                            <div class="pf-eyebrow">@line.LocalBrand(culture)</div>
+                            <a class="pf-cart-name" asp-controller="Catalog" asp-action="Details" asp-route-slug="@line.PerfumeSlug">@line.LocalName(culture)</a>
+                            <div class="pf-meta"><bdi>@line.SizeMl ml</bdi> · <bdi>@CatalogLabels.Money(line.UnitPrice, line.Currency, ar)</bdi></div>
+                        </div>
+
+                        <div class="pf-cart-qty">
+                            @if (line.IsAvailable)
+                            {
+                                <form asp-controller="Cart" asp-action="Update" method="post" class="m-0">
+                                    <input type="hidden" name="variantId" value="@line.VariantId" />
+                                    <select name="quantity" class="form-select form-select-sm" data-autosubmit aria-label="@(ar ? "الكمية" : "Quantity")">
+                                        @for (var q = 1; q <= max; q++)
+                                        {
+                                            <option value="@q" selected="@(q == line.Quantity)">@q</option>
+                                        }
+                                    </select>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@(ar ? "غير متوفر" : "Out of stock")</span>
+                            }
+                        </div>
+
+                        <div class="pf-cart-total">
+                            @if (line.IsAvailable)
+                            {
+                                <bdi>@CatalogLabels.Money(line.LineTotal, line.Currency, ar)</bdi>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </div>
+
+                        <form asp-controller="Cart" asp-action="Remove" method="post" class="pf-cart-remove m-0">
+                            <input type="hidden" name="variantId" value="@line.VariantId" />
+                            <button type="submit" class="pf-icon-btn" aria-label="@(ar ? "حذف" : "Remove")" title="@(ar ? "حذف" : "Remove")">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+                            </button>
+                        </form>
+                    </article>
+                }
+            </div>
+
+            <a class="pf-link-arrow d-inline-block mt-4" asp-controller="Catalog" asp-action="Index">← @(ar ? "متابعة التسوق" : "Continue shopping")</a>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="pf-panel pf-summary reveal">
+                <h2 class="pf-panel-title">@(ar ? "ملخص الطلب" : "Order summary")</h2>
+
+                @if (hasItems)
+                {
+                    <div class="pf-progress-wrap">
+                        <div class="pf-progress" role="progressbar" aria-valuenow="@progress" aria-valuemin="0" aria-valuemax="100">
+                            <span style="width:@progress%"></span>
+                        </div>
+                        <p class="pf-progress-text">
+                            @if (remaining > 0)
+                            {
+                                @(ar ? "أضف " : "Add ")<bdi>@CatalogLabels.Money(remaining, Model.Currency, ar)</bdi>@(ar ? " للحصول على شحن مجاني" : " more for free shipping")
+                            }
+                            else
+                            {
+                                @("✦ ")@(ar ? "مبروك! شحنك مجاني" : "You've unlocked free shipping")
+                            }
+                        </p>
+                    </div>
+                }
+
+                <div class="pf-sum-row"><span>@(ar ? "الإجمالي الفرعي" : "Subtotal")</span><bdi>@CatalogLabels.Money(Model.Subtotal, Model.Currency, ar)</bdi></div>
+                <div class="pf-sum-row">
+                    <span>@(ar ? "الشحن" : "Shipping")</span>
+                    <span>@(!hasItems ? "—" : shipping == 0 ? (ar ? "مجاني" : "Free") : CatalogLabels.Money(shipping, Model.Currency, ar))</span>
+                </div>
+                <div class="pf-sum-row pf-sum-total"><span>@(ar ? "الإجمالي" : "Total")</span><bdi>@CatalogLabels.Money(total, Model.Currency, ar)</bdi></div>
+
+                @if (hasItems)
+                {
+                    <a class="btn btn-dark btn-lg w-100 mt-3" asp-controller="Checkout" asp-action="Index">@(ar ? "إتمام الشراء" : "Checkout")</a>
+                }
+                else
+                {
+                    <button class="btn btn-dark btn-lg w-100 mt-3" disabled>@(ar ? "إتمام الشراء" : "Checkout")</button>
+                }
+
+                <p class="pf-note">@(ar ? "الدفع عند الاستلام متاح لكل المحافظات." : "Cash on delivery is available across Egypt.")</p>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,54 @@
+@using System.Globalization
+@model RegisterViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "إنشاء حساب" : "Create account";
+}
+
+<div class="pf-auth reveal">
+    <div class="pf-panel">
+        <div class="pf-auth-mark">P</div>
+        <h1 class="pf-title pf-auth-title">@(ar ? "إنشاء حساب" : "Create your account")</h1>
+        <p class="text-muted">@(ar ? "احفظ مفضلتك وتابع طلباتك بسهولة." : "Save favourites and track your orders with ease.")</p>
+
+        <form asp-action="Register" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label">@(ar ? "الاسم بالكامل" : "Full name")</label>
+                <input asp-for="FullName" class="form-control" autocomplete="name" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">@(ar ? "البريد الإلكتروني" : "Email")</label>
+                <input asp-for="Email" class="form-control" autocomplete="email" dir="ltr" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">@(ar ? "كلمة المرور" : "Password")</label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" dir="ltr" />
+                <div class="form-text">@(ar ? "10 أحرف على الأقل، فيها حرف كبير وصغير ورقم ورمز." : "At least 10 characters with upper, lower, digit and symbol.")</div>
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4">
+                <label asp-for="ConfirmPassword" class="form-label">@(ar ? "تأكيد كلمة المرور" : "Confirm password")</label>
+                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" dir="ltr" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-dark btn-lg w-100">@(ar ? "إنشاء الحساب" : "Create account")</button>
+        </form>
+
+        <p class="mt-4 mb-0 text-center text-muted">
+            @(ar ? "لديك حساب؟" : "Already registered?")
+            <a asp-action="Login" class="fw-semibold">@(ar ? "سجّل الدخول" : "Sign in")</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

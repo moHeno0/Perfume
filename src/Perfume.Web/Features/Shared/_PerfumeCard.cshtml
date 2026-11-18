@@ -1,0 +1,37 @@
+@using System.Globalization
+@inject Perfume.Web.Features.Wishlist.WishlistContext Wish
+@model PerfumeListItemDto
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var accent = CatalogLabels.Accent(Model.Gender);
+    var isFavorite = await Wish.ContainsAsync(Model.Id);
+}
+<article class="pf-card">
+    <a class="pf-card-link" asp-controller="Catalog" asp-action="Details" asp-route-slug="@Model.Slug" aria-label="@Model.LocalName(culture)"></a>
+
+    <div class="pf-heart-slot">
+        <partial name="_HeartButton" model="new HeartModel(Model.Id, isFavorite)" />
+    </div>
+
+    <div class="pf-card-art @(Model.ImageFileName is null ? "" : "has-photo")" style="--liquid:@accent">
+        @if (Model.ImageFileName is { } image)
+        {
+            <img class="pf-card-img" src="@MediaUrl.For(image)" alt="@Model.LocalName(culture)" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <partial name="_BottleArt" model="accent" />
+        }
+    </div>
+
+    <div class="pf-card-body">
+        <div class="pf-eyebrow">@Model.LocalBrand(culture)</div>
+        <h3 class="pf-card-title">@Model.LocalName(culture)</h3>
+        <div class="pf-meta">@CatalogLabels.For(Model.Gender, ar) · @CatalogLabels.For(Model.Concentration, ar)</div>
+        @if (Model.MinPrice is { } price)
+        {
+            <div class="pf-price">@(ar ? "من " : "From ")<bdi>@CatalogLabels.Money(price, Model.Currency, ar)</bdi></div>
+        }
+    </div>
+</article>

@@ -1,0 +1,102 @@
+@using System.Globalization
+@model AdminProductListViewModel
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "إدارة المنتجات" : "Manage products";
+    var result = Model.Result;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 m-0">@(ar ? "إدارة المنتجات" : "Manage products")</h1>
+    <a class="btn btn-dark" asp-action="Create">@(ar ? "+ منتج جديد" : "+ New product")</a>
+</div>
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+@if (TempData["AdminError"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<form method="get" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-md-6">
+        <input type="search" name="search" value="@Model.Search" maxlength="100" class="form-control"
+               placeholder="@(ar ? "ابحث بالاسم أو الماركة أو الـ slug" : "Search by name, brand or slug")" />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-outline-dark w-100">@(ar ? "بحث" : "Search")</button>
+    </div>
+</form>
+
+@if (result.TotalCount == 0)
+{
+    <p class="text-muted">@(ar ? "لا توجد منتجات." : "No products found.")</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>@(ar ? "المنتج" : "Product")</th>
+                    <th>@(ar ? "الحالة" : "Status")</th>
+                    <th>@(ar ? "الأحجام" : "Sizes")</th>
+                    <th>@(ar ? "المخزون" : "Stock")</th>
+                    <th>@(ar ? "السعر من" : "From")</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in result.Items)
+                {
+                    <tr>
+                        <td>
+                            <div class="text-muted small">@p.LocalBrand(culture)</div>
+                            <a asp-action="Edit" asp-route-id="@p.Id" class="fw-semibold text-decoration-none">@p.LocalName(culture)</a>
+                            <div class="text-muted small"><bdi>@p.Slug</bdi></div>
+                        </td>
+                        <td>
+                            @if (p.IsActive)
+                            {
+                                <span class="badge bg-success">@(ar ? "منشور" : "Published")</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">@(ar ? "مسودة" : "Draft")</span>
+                            }
+                        </td>
+                        <td>@p.VariantCount</td>
+                        <td>@p.TotalStock</td>
+                        <td>
+                            @if (p.MinPrice is { } price)
+                            {
+                                <bdi>@CatalogLabels.Money(price, p.Currency, ar)</bdi>
+                            }
+                        </td>
+                        <td><a class="btn btn-sm btn-outline-dark" asp-action="Edit" asp-route-id="@p.Id">@(ar ? "تعديل" : "Edit")</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (result.TotalPages > 1)
+    {
+        <nav class="mt-3" aria-label="Pagination">
+            <ul class="pagination justify-content-center">
+                @if (result.HasPrevious)
+                {
+                    <li class="page-item"><a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-page="@(result.Page - 1)">@(ar ? "السابق" : "Previous")</a></li>
+                }
+                <li class="page-item disabled"><span class="page-link">@result.Page / @result.TotalPages</span></li>
+                @if (result.HasNext)
+                {
+                    <li class="page-item"><a class="page-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-page="@(result.Page + 1)">@(ar ? "التالي" : "Next")</a></li>
+                }
+            </ul>
+        </nav>
+    }
+}

@@ -1,0 +1,16 @@
+@using System.Globalization
+@model bool
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "تأكيد البريد" : "Email confirmation";
+    var card = Model
+        ? new StatusCardModel(
+            ar ? "تم تأكيد بريدك" : "Email confirmed",
+            ar ? "حسابك اتفعّل. تقدر تسجّل دخولك دلوقتي." : "Your account is active. You can sign in now.",
+            ar ? "تسجيل الدخول" : "Sign in", "Account", "Login")
+        : new StatusCardModel(
+            ar ? "الرابط غير صالح" : "Invalid or expired link",
+            ar ? "الرابط منتهي أو غير صحيح. اطلب رابط تأكيد جديد." : "This link is invalid or has expired. Request a new confirmation email.",
+            ar ? "إرسال رابط جديد" : "Send a new link", "Account", "ResendConfirmation");
+}
+<partial name="_StatusCard" model="card" />

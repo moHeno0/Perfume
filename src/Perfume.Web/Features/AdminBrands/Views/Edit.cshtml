@@ -1,0 +1,38 @@
+@using System.Globalization
+@model BrandEditViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = Model.Brand.NameEn;
+}
+
+<nav class="mb-3"><a asp-action="Index">← @(ar ? "كل الماركات" : "All brands")</a></nav>
+<h1 class="h3 mb-4">@Model.Brand.NameEn</h1>
+
+<div class="row">
+    <div class="col-lg-6">
+        <form asp-action="Edit" asp-route-id="@Model.Brand.Id" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <div class="mb-3">
+                <label asp-for="Form.NameEn" class="form-label">@(ar ? "الاسم (إنجليزي)" : "Name (English)")</label>
+                <input asp-for="Form.NameEn" class="form-control" dir="ltr" />
+                <span asp-validation-for="Form.NameEn" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.NameAr" class="form-label">@(ar ? "الاسم (عربي)" : "Name (Arabic)")</label>
+                <input asp-for="Form.NameAr" class="form-control" dir="rtl" />
+                <span asp-validation-for="Form.NameAr" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Form.Slug" class="form-label">Slug</label>
+                <input asp-for="Form.Slug" class="form-control" dir="ltr" />
+                <span asp-validation-for="Form.Slug" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-dark">@(ar ? "حفظ" : "Save")</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

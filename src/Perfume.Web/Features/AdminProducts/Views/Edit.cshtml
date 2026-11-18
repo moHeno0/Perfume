@@ -1,0 +1,134 @@
+@using System.Globalization
+@model ProductEditViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var product = Model.Product!;
+    ViewData["Title"] = product.NameEn;
+}
+
+<nav class="mb-3"><a asp-action="Index">← @(ar ? "كل المنتجات" : "All products")</a></nav>
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+@if (TempData["AdminError"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h1 class="h3 m-0">@product.NameEn</h1>
+
+    <div class="d-flex align-items-center gap-2">
+        @if (product.IsActive)
+        {
+            <span class="badge bg-success fs-6">@(ar ? "منشور" : "Published")</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary fs-6">@(ar ? "مسودة" : "Draft")</span>
+        }
+
+        <form asp-action="SetPublished" asp-route-id="@product.Id" method="post" class="m-0">
+            <input type="hidden" name="publish" value="@((!product.IsActive).ToString().ToLowerInvariant())" />
+            <button type="submit" class="btn btn-sm @(product.IsActive ? "btn-outline-secondary" : "btn-dark")">
+                @(product.IsActive ? (ar ? "إخفاء" : "Unpublish") : (ar ? "نشر" : "Publish"))
+            </button>
+        </form>
+
+        @if (product.IsActive)
+        {
+            <a class="btn btn-sm btn-outline-dark" asp-controller="Catalog" asp-action="Details" asp-route-slug="@product.Slug" target="_blank" rel="noopener">@(ar ? "عرض في المتجر" : "View in store")</a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h5 mb-3">@(ar ? "بيانات المنتج" : "Details")</h2>
+        <form asp-action="Edit" asp-route-id="@product.Id" method="post" novalidate>
+            <partial name="_ProductFields" model="Model" />
+            <button type="submit" class="btn btn-dark mt-3">@(ar ? "حفظ التعديلات" : "Save changes")</button>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <h2 class="h5 mb-3">@(ar ? "الأحجام والأسعار" : "Sizes & prices")</h2>
+
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>@(ar ? "الحجم" : "Size")</th>
+                        <th>@(ar ? "السعر" : "Price")</th>
+                        <th>@(ar ? "المخزون" : "Stock")</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in product.Variants)
+                    {
+                        var upd = $"upd-{v.Id}";
+                        var del = $"del-{v.Id}";
+                        <tr>
+                            <td><bdi>@v.SizeMl ml</bdi></td>
+                            <td>
+                                <input type="text" inputmode="decimal" name="price" form="@upd"
+                                       value="@v.Price.ToString("0.##", CultureInfo.InvariantCulture)"
+                                       class="form-control form-control-sm" style="width:100px" dir="ltr" />
+                            </td>
+                            <td>
+                                <input type="number" name="stock" min="0" form="@upd" value="@v.StockQuantity"
+                                       class="form-control form-control-sm" style="width:90px" />
+                            </td>
+                            <td class="text-nowrap">
+                                <button type="submit" form="@upd" class="btn btn-sm btn-dark">@(ar ? "حفظ" : "Save")</button>
+                                <button type="submit" form="@del" class="btn btn-sm btn-outline-danger"
+                                        data-confirm="@(ar ? "حذف هذا الحجم؟" : "Delete this size?")">@(ar ? "حذف" : "Delete")</button>
+
+                                <form id="@upd" asp-action="UpdateVariant" asp-route-id="@product.Id" asp-route-variantId="@v.Id" method="post"></form>
+                                <form id="@del" asp-action="DeleteVariant" asp-route-id="@product.Id" asp-route-variantId="@v.Id" method="post"></form>
+                            </td>
+                        </tr>
+                    }
+                    @if (product.Variants.Count == 0)
+                    {
+                        <tr><td colspan="4" class="text-muted">@(ar ? "لا توجد أحجام بعد." : "No sizes yet.")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h3 class="h6">@(ar ? "إضافة حجم" : "Add a size")</h3>
+                <form asp-action="AddVariant" asp-route-id="@product.Id" method="post" class="row g-2 align-items-end">
+                    <div class="col-4">
+                        <label class="form-label small" for="sizeMl">ml</label>
+                        <input id="sizeMl" type="number" name="sizeMl" min="1" max="5000" required class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small" for="price">@(ar ? "السعر" : "Price")</label>
+                        <input id="price" type="text" inputmode="decimal" name="price" required class="form-control form-control-sm" dir="ltr" />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small" for="stock">@(ar ? "المخزون" : "Stock")</label>
+                        <input id="stock" type="number" name="stock" min="0" value="0" required class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-sm btn-dark">@(ar ? "إضافة" : "Add")</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-5 pt-4 border-top">
+    <partial name="_ProductImages" model="product" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

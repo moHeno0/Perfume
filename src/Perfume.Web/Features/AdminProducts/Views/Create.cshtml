@@ -1,0 +1,19 @@
+@using System.Globalization
+@model ProductEditViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "منتج جديد" : "New product";
+}
+
+<nav class="mb-3"><a asp-action="Index">← @(ar ? "كل المنتجات" : "All products")</a></nav>
+<h1 class="h3 mb-4">@(ar ? "منتج جديد" : "New product")</h1>
+
+<form asp-action="Create" method="post" novalidate>
+    <partial name="_ProductFields" model="Model" />
+    <p class="text-muted small mt-3">@(ar ? "بعد الحفظ هتضيف الأحجام والأسعار وتنشر المنتج." : "After saving you can add sizes and prices, then publish.")</p>
+    <button type="submit" class="btn btn-dark">@(ar ? "حفظ ومتابعة" : "Save and continue")</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

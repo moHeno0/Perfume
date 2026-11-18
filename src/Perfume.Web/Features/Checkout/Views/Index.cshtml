@@ -1,0 +1,138 @@
+@using System.Globalization
+@inject Perfume.Application.Payments.PaymentService Payments
+@model CheckoutViewModel
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "إتمام الشراء" : "Checkout";
+    var currency = Model.Cart.Currency;
+    var onlineEnabled = Payments.OnlineEnabled;
+    var chosenOnline = Model.Form.PaymentMethod == "online" && onlineEnabled;
+}
+
+<div class="mb-4 reveal">
+    <span class="pf-chip">@(ar ? "خطوة أخيرة" : "Last step")</span>
+    <h1 class="pf-title mt-3">@(ar ? "إتمام الشراء" : "Checkout")</h1>
+</div>
+
+<form asp-controller="Checkout" asp-action="Index" method="post" novalidate>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <section class="pf-panel reveal">
+                <h2 class="pf-panel-title"><span class="pf-step-num">1</span>@(ar ? "بيانات الشحن" : "Shipping details")</h2>
+
+                <div class="mb-3">
+                    <label asp-for="Form.FullName" class="form-label">@(ar ? "الاسم بالكامل" : "Full name")</label>
+                    <input asp-for="Form.FullName" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="Form.FullName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Form.Phone" class="form-label">@(ar ? "رقم الموبايل" : "Mobile number")</label>
+                    <input asp-for="Form.Phone" class="form-control" type="tel" inputmode="numeric"
+                           autocomplete="tel" placeholder="01012345678" dir="ltr" />
+                    <span asp-validation-for="Form.Phone" class="text-danger"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="Form_Governorate" class="form-label">@(ar ? "المحافظة" : "Governorate")</label>
+                        <select id="Form_Governorate" name="Form.Governorate" class="form-select">
+                            <option value="">@(ar ? "اختر..." : "Select...")</option>
+                            @foreach (var g in Governorates.All)
+                            {
+                                <option value="@g.En" selected="@(Model.Form.Governorate == g.En)">@(ar ? g.Ar : g.En)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Form.Governorate" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Form.City" class="form-label">@(ar ? "المدينة / المنطقة" : "City / area")</label>
+                        <input asp-for="Form.City" class="form-control" autocomplete="address-level2" />
+                        <span asp-validation-for="Form.City" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Form.AddressLine" class="form-label">@(ar ? "العنوان بالتفصيل" : "Address")</label>
+                    <textarea asp-for="Form.AddressLine" class="form-control" rows="2" autocomplete="street-address"></textarea>
+                    <span asp-validation-for="Form.AddressLine" class="text-danger"></span>
+                </div>
+
+                <div>
+                    <label asp-for="Form.Notes" class="form-label">@(ar ? "ملاحظات (اختياري)" : "Notes (optional)")</label>
+                    <textarea asp-for="Form.Notes" class="form-control" rows="2"></textarea>
+                    <span asp-validation-for="Form.Notes" class="text-danger"></span>
+                </div>
+            </section>
+
+            <section class="pf-panel reveal">
+                <h2 class="pf-panel-title"><span class="pf-step-num">2</span>@(ar ? "طريقة الدفع" : "Payment")</h2>
+
+                <label class="pf-pay">
+                    <input type="radio" name="Form.PaymentMethod" value="cod" class="pf-pay-input" checked="@(!chosenOnline)" />
+                    <span class="pf-pay-dot" aria-hidden="true"></span>
+                    <div>
+                        <strong>@(ar ? "الدفع عند الاستلام" : "Cash on delivery")</strong>
+                        <div class="text-muted small">@(ar ? "ادفع نقدًا لما طلبك يوصلك." : "Pay in cash when your order arrives.")</div>
+                    </div>
+                </label>
+
+                <label class="pf-pay mt-2">
+                    <input type="radio" name="Form.PaymentMethod" value="online" class="pf-pay-input" checked="@chosenOnline" />
+                    <span class="pf-pay-dot" aria-hidden="true"></span>
+                    <div>
+                        <strong>@(ar ? "الدفع الأونلاين" : "Pay online")</strong>
+                        <div class="text-muted small">@(ar ? "تجربة الدفع (بدون أموال حقيقية)." : "Demo payment mode (no real money).")</div>
+                    </div>
+                </label>
+                <span asp-validation-for="Form.PaymentMethod" class="text-danger"></span>
+            </section>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="pf-panel pf-summary reveal">
+                <h2 class="pf-panel-title">@(ar ? "ملخص الطلب" : "Order summary")</h2>
+
+                @foreach (var line in Model.Cart.Lines.Where(l => l.IsAvailable))
+                {
+                    <div class="pf-sum-line">
+                        <div class="pf-sum-thumb">
+                            @if (line.ImageFileName is { } image)
+                            {
+                                <img src="@MediaUrl.For(image)" alt="" loading="lazy" decoding="async" />
+                            }
+                            else
+                            {
+                                <partial name="_BottleArt" model="@("#c98a3b")" />
+                            }
+                            <span class="pf-sum-qty">@line.Quantity</span>
+                        </div>
+                        <div class="pf-sum-name">
+                            <div>@line.LocalName(culture)</div>
+                            <div class="text-muted small"><bdi>@line.SizeMl ml</bdi></div>
+                        </div>
+                        <bdi>@CatalogLabels.Money(line.LineTotal, line.Currency, ar)</bdi>
+                    </div>
+                }
+
+                <hr />
+                <div class="pf-sum-row"><span>@(ar ? "الإجمالي الفرعي" : "Subtotal")</span><bdi>@CatalogLabels.Money(Model.Cart.Subtotal, currency, ar)</bdi></div>
+                <div class="pf-sum-row">
+                    <span>@(ar ? "الشحن" : "Shipping")</span>
+                    <span>@(Model.ShippingFee == 0 ? (ar ? "مجاني" : "Free") : CatalogLabels.Money(Model.ShippingFee, currency, ar))</span>
+                </div>
+                <div class="pf-sum-row pf-sum-total"><span>@(ar ? "الإجمالي" : "Total")</span><bdi>@CatalogLabels.Money(Model.Total, currency, ar)</bdi></div>
+
+                <button type="submit" class="btn btn-dark btn-lg w-100 mt-3">@(ar ? "تأكيد الطلب" : "Place order")</button>
+                <p class="pf-note">@(ar ? "بالضغط على تأكيد الطلب، هنتواصل معاك على رقم الموبايل لتأكيد الشحن." : "By placing your order we may call you to confirm delivery.")</p>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

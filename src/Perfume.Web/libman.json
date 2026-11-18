@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "defaultProvider": "jsdelivr",
+  "libraries": [
+    {
+      "library": "bootstrap@5.3.3",
+      "destination": "wwwroot/lib/vendor/bootstrap/",
+      "files": [
+        "dist/css/bootstrap.min.css",
+        "dist/css/bootstrap.rtl.min.css",
+        "dist/js/bootstrap.bundle.min.js"
+      ]
+    },
+    {
+      "library": "three@0.160.0",
+      "destination": "wwwroot/lib/vendor/three/",
+      "files": [
+        "build/three.module.js"
+      ]
+    }
+  ]
+}

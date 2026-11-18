@@ -1,0 +1,73 @@
+@using System.Globalization
+@model BrandsViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "إدارة الماركات" : "Manage brands";
+}
+
+<h1 class="h3 mb-3">@(ar ? "إدارة الماركات" : "Manage brands")</h1>
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>@(ar ? "الماركة" : "Brand")</th>
+                        <th>Slug</th>
+                        <th>@(ar ? "المنتجات" : "Products")</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Brands)
+                    {
+                        <tr>
+                            <td>@(ar ? b.NameAr : b.NameEn)</td>
+                            <td><bdi>@b.Slug</bdi></td>
+                            <td>@b.ProductCount</td>
+                            <td><a class="btn btn-sm btn-outline-dark" asp-action="Edit" asp-route-id="@b.Id">@(ar ? "تعديل" : "Edit")</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h6 mb-3">@(ar ? "ماركة جديدة" : "New brand")</h2>
+                <form asp-action="Index" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Form.NameEn" class="form-label">@(ar ? "الاسم (إنجليزي)" : "Name (English)")</label>
+                        <input asp-for="Form.NameEn" class="form-control" dir="ltr" />
+                        <span asp-validation-for="Form.NameEn" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.NameAr" class="form-label">@(ar ? "الاسم (عربي)" : "Name (Arabic)")</label>
+                        <input asp-for="Form.NameAr" class="form-control" dir="rtl" />
+                        <span asp-validation-for="Form.NameAr" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.Slug" class="form-label">Slug</label>
+                        <input asp-for="Form.Slug" class="form-control" dir="ltr" placeholder="tom-ford" />
+                        <span asp-validation-for="Form.Slug" class="text-danger"></span>
+                    </div>
+                    <button type="submit" class="btn btn-dark">@(ar ? "إضافة" : "Add brand")</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

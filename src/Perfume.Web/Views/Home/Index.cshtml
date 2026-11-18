@@ -1,0 +1,131 @@
+@using System.Globalization
+@using Perfume.Application.Catalog
+@using Perfume.Domain.Enums
+@using Perfume.Web.Features.Catalog.Models
+@model HomeViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var culture = CultureInfo.CurrentUICulture.Name;
+    ViewData["Title"] = ar ? "الرئيسية" : "Home";
+}
+
+<section class="pf-hero">
+    <div class="row align-items-center g-5">
+        <div class="col-lg-6 reveal">
+            <span class="pf-chip">✦ @(ar ? "عطور أصلية 100%" : "100% authentic fragrances")</span>
+            <h1 class="pf-title pf-hero-title mt-3">
+                @if (ar)
+                {
+                    <text>اكتشف العطر الذي <em>يشبهك</em>.</text>
+                }
+                else
+                {
+                    <text>Find the scent that is <em>unmistakably</em> yours.</text>
+                }
+            </h1>
+            <p class="pf-lead">@(ar
+                ? "تشكيلة مختارة من أرقى الماركات العالمية والشرقية، مع شحن لكل المحافظات والدفع عند الاستلام."
+                : "A curated selection from designer and Arabian houses, delivered across Egypt with cash on delivery.")</p>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a class="btn btn-dark btn-lg" asp-controller="Catalog" asp-action="Index">@(ar ? "تسوّق الآن" : "Shop now")</a>
+                <a class="btn btn-outline-dark btn-lg" asp-controller="Catalog" asp-action="Index" asp-route-sort="PriceAsc">@(ar ? "الأقل سعرًا" : "Best prices")</a>
+            </div>
+            <div class="pf-stats">
+                <div><strong>100%</strong><span>@(ar ? "أصلي" : "Authentic")</span></div>
+                <div><strong>COD</strong><span>@(ar ? "الدفع عند الاستلام" : "Cash on delivery")</span></div>
+                <div><strong>3000+</strong><span>@(ar ? "شحن مجاني (ج.م)" : "Free shipping (EGP)")</span></div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 reveal">
+            <div class="pf-stage-card pf-stage-diamond">
+                <div class="pf-stage">
+                    <div class="pf-stage-fallback"><partial name="_DiamondArt" model="@("#d99a3a")" /></div>
+                    <canvas data-bottle data-style="diamond" data-liquid="#d99a3a" data-label="Perfume" data-sub="Eau de Parfum"
+                            aria-label="@(ar ? "زجاجة عطر من الألماس ثلاثية الأبعاد" : "3D diamond perfume bottle")"></canvas>
+                    <div class="pf-stage-hint">@(ar ? "اسحب للتدوير · اضغط مرتين للتكبير" : "Drag to rotate · double-click to zoom")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="pf-section">
+    <div class="pf-section-head reveal">
+        <h2 class="pf-title">@(ar ? "تسوّق حسب النوع" : "Shop by gender")</h2>
+    </div>
+
+    <div class="pf-bento">
+        <a class="pf-bento-tile tile-men reveal" style="--accent:@CatalogLabels.Accent(Gender.Men)" asp-controller="Catalog" asp-action="Index" asp-route-gender="Men">
+            <div class="pf-bento-text">
+                <h3>@CatalogLabels.For(Gender.Men, ar)</h3>
+                <span>@(ar ? "عطور قوية وأنيقة" : "Bold and refined")</span>
+            </div>
+            <div class="pf-bento-art"><partial name="_BottleArt" model="@CatalogLabels.Accent(Gender.Men)" /></div>
+        </a>
+
+        <a class="pf-bento-tile tile-women reveal" style="--accent:@CatalogLabels.Accent(Gender.Women)" asp-controller="Catalog" asp-action="Index" asp-route-gender="Women">
+            <div class="pf-bento-text">
+                <h3>@CatalogLabels.For(Gender.Women, ar)</h3>
+                <span>@(ar ? "زهري وشرقي وناعم" : "Floral, oriental, soft")</span>
+            </div>
+            <div class="pf-bento-art"><partial name="_BottleArt" model="@CatalogLabels.Accent(Gender.Women)" /></div>
+        </a>
+
+        <a class="pf-bento-tile tile-unisex reveal" style="--accent:@CatalogLabels.Accent(Gender.Unisex)" asp-controller="Catalog" asp-action="Index" asp-route-gender="Unisex">
+            <div class="pf-bento-text">
+                <h3>@CatalogLabels.For(Gender.Unisex, ar)</h3>
+                <span>@(ar ? "عود وعنبر وتوابل" : "Oud, amber and spice")</span>
+            </div>
+            <div class="pf-bento-art"><partial name="_BottleArt" model="@CatalogLabels.Accent(Gender.Unisex)" /></div>
+        </a>
+
+        <div class="pf-bento-note reveal">
+            <strong>@(ar ? "شحن مجاني" : "Free shipping")</strong>
+            <span>@(ar ? "على الطلبات فوق 3000 ج.م لكل المحافظات." : "On orders over 3,000 EGP, across Egypt.")</span>
+        </div>
+    </div>
+</section>
+
+@if (Model.Latest.Count > 0)
+{
+    <section class="pf-section">
+        <div class="pf-section-head reveal">
+            <h2 class="pf-title">@(ar ? "وصل حديثًا" : "New arrivals")</h2>
+            <a class="pf-link-arrow" asp-controller="Catalog" asp-action="Index">@(ar ? "عرض الكل" : "View all") →</a>
+        </div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            @foreach (var item in Model.Latest)
+            {
+                <div class="col reveal"><partial name="_PerfumeCard" model="item" /></div>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.Brands.Count > 0)
+{
+    <section class="pf-section">
+        <div class="pf-section-head reveal">
+            <h2 class="pf-title">@(ar ? "الماركات" : "Brands")</h2>
+        </div>
+        <div class="pf-brand-strip reveal">
+            @foreach (var b in Model.Brands)
+            {
+                <a class="pf-chip-link" asp-controller="Catalog" asp-action="Index" asp-route-brand="@b.Slug">@b.LocalName(culture)</a>
+            }
+        </div>
+    </section>
+}
+
+<section class="pf-section">
+    <div class="pf-trust">
+        <div class="pf-trust-item reveal"><strong>@(ar ? "أصلي 100%" : "100% authentic")</strong><span>@(ar ? "كل المنتجات أصلية ومضمونة." : "Every bottle is genuine and guaranteed.")</span></div>
+        <div class="pf-trust-item reveal"><strong>@(ar ? "الدفع عند الاستلام" : "Cash on delivery")</strong><span>@(ar ? "ادفع لما طلبك يوصلك." : "Pay when your order arrives.")</span></div>
+        <div class="pf-trust-item reveal"><strong>@(ar ? "شحن لكل المحافظات" : "Nationwide delivery")</strong><span>@(ar ? "شحن مجاني فوق 3000 ج.م." : "Free shipping over 3,000 EGP.")</span></div>
+    </div>
+</section>
+
+@section Scripts {
+    <script type="module" src="~/js/bottle-boot.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,86 @@
+@using System.Globalization
+@model AdminOrderListViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "إدارة الطلبات" : "Manage orders";
+    var result = Model.Result;
+}
+
+<h1 class="h3 mb-3">@(ar ? "إدارة الطلبات" : "Manage orders")</h1>
+
+@if (TempData["AdminMessage"] is string message)
+{
+    <div class="alert alert-info">@message</div>
+}
+
+<ul class="nav nav-pills mb-4 gap-1">
+    <li class="nav-item">
+        <a class="nav-link @(Model.Status is null ? "active bg-dark" : "text-dark")" asp-action="Index">@(ar ? "الكل" : "All")</a>
+    </li>
+    @foreach (var s in Enum.GetValues<OrderStatus>())
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.Status == s ? "active bg-dark" : "text-dark")" asp-action="Index" asp-route-status="@s">@OrderLabels.For(s, ar)</a>
+        </li>
+    }
+</ul>
+
+@if (result.TotalCount == 0)
+{
+    <p class="text-muted">@(ar ? "لا توجد طلبات." : "No orders found.")</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>@(ar ? "رقم الطلب" : "Order")</th>
+                    <th>@(ar ? "التاريخ" : "Date")</th>
+                    <th>@(ar ? "العميل" : "Customer")</th>
+                    <th>@(ar ? "الموبايل" : "Phone")</th>
+                    <th>@(ar ? "الحالة" : "Status")</th>
+                    <th>@(ar ? "القطع" : "Items")</th>
+                    <th>@(ar ? "الإجمالي" : "Total")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in result.Items)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Details" asp-route-orderNumber="@o.OrderNumber" class="fw-semibold text-decoration-none"><bdi>@o.OrderNumber</bdi></a>
+                        </td>
+                        <td><bdi>@o.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</bdi></td>
+                        <td>@o.CustomerName</td>
+                        <td><bdi>@o.Phone</bdi></td>
+                        <td><span class="badge @OrderLabels.BadgeClass(o.Status)">@OrderLabels.For(o.Status, ar)</span></td>
+                        <td>@o.ItemCount</td>
+                        <td><bdi>@CatalogLabels.Money(o.Total, o.Currency, ar)</bdi></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (result.TotalPages > 1)
+    {
+        <nav class="mt-3" aria-label="Pagination">
+            <ul class="pagination justify-content-center">
+                @if (result.HasPrevious)
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(result.Page - 1)">@(ar ? "السابق" : "Previous")</a>
+                    </li>
+                }
+                <li class="page-item disabled"><span class="page-link">@result.Page / @result.TotalPages</span></li>
+                @if (result.HasNext)
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(result.Page + 1)">@(ar ? "التالي" : "Next")</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

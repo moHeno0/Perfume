@@ -1,0 +1,87 @@
+@using System.Globalization
+@model CatalogIndexViewModel
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var q = Model.Query;
+    var result = Model.Result;
+    ViewData["Title"] = ar ? "العطور" : "Perfumes";
+}
+
+<div class="mb-4 reveal">
+    <span class="pf-chip">@(ar ? "المجموعة" : "The collection")</span>
+    <h1 class="pf-title mt-3 mb-0">@(ar ? "العطور" : "Perfumes")</h1>
+</div>
+
+<div class="pf-chips reveal">
+    <a class="pf-chip-link @(q.Gender is null ? "is-active" : "")" asp-action="Index" asp-route-search="@q.Search" asp-route-brand="@q.Brand" asp-route-sort="@q.Sort">@(ar ? "الكل" : "All")</a>
+    <a class="pf-chip-link @(q.Gender == Gender.Men ? "is-active" : "")" asp-action="Index" asp-route-gender="Men" asp-route-search="@q.Search" asp-route-brand="@q.Brand" asp-route-sort="@q.Sort">@CatalogLabels.For(Gender.Men, ar)</a>
+    <a class="pf-chip-link @(q.Gender == Gender.Women ? "is-active" : "")" asp-action="Index" asp-route-gender="Women" asp-route-search="@q.Search" asp-route-brand="@q.Brand" asp-route-sort="@q.Sort">@CatalogLabels.For(Gender.Women, ar)</a>
+    <a class="pf-chip-link @(q.Gender == Gender.Unisex ? "is-active" : "")" asp-action="Index" asp-route-gender="Unisex" asp-route-search="@q.Search" asp-route-brand="@q.Brand" asp-route-sort="@q.Sort">@CatalogLabels.For(Gender.Unisex, ar)</a>
+</div>
+
+<form method="get" asp-action="Index" class="pf-filters reveal">
+    @if (q.Gender is { } selectedGender)
+    {
+        <input type="hidden" name="gender" value="@selectedGender" />
+    }
+
+    <input type="search" name="search" value="@q.Search" maxlength="100" class="form-control pf-search-wide"
+           placeholder="@(ar ? "ابحث عن عطر أو ماركة" : "Search perfume or brand")" />
+
+    <select name="brand" class="form-select" aria-label="@(ar ? "الماركة" : "Brand")">
+        <option value="">@(ar ? "كل الماركات" : "All brands")</option>
+        @foreach (var b in Model.Brands)
+        {
+            <option value="@b.Slug" selected="@(q.Brand == b.Slug)">@b.LocalName(culture)</option>
+        }
+    </select>
+
+    <select name="sort" class="form-select" aria-label="@(ar ? "الترتيب" : "Sort")">
+        <option value="Newest" selected="@(q.Sort == CatalogSort.Newest)">@(ar ? "الأحدث" : "Newest")</option>
+        <option value="PriceAsc" selected="@(q.Sort == CatalogSort.PriceAsc)">@(ar ? "السعر: الأقل" : "Price: low to high")</option>
+        <option value="PriceDesc" selected="@(q.Sort == CatalogSort.PriceDesc)">@(ar ? "السعر: الأعلى" : "Price: high to low")</option>
+        <option value="Name" selected="@(q.Sort == CatalogSort.Name)">@(ar ? "الاسم" : "Name")</option>
+    </select>
+
+    <button type="submit" class="btn btn-dark">@(ar ? "تطبيق" : "Apply")</button>
+</form>
+
+@if (result.TotalCount == 0)
+{
+    <p class="text-muted py-5 text-center">@(ar ? "لا توجد عطور مطابقة لبحثك." : "No perfumes match your search.")</p>
+}
+else
+{
+    <p class="text-muted small mb-3">@(ar ? $"{result.TotalCount} منتج" : $"{result.TotalCount} perfumes")</p>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+        @foreach (var item in result.Items)
+        {
+            <div class="col reveal"><partial name="_PerfumeCard" model="item" /></div>
+        }
+    </div>
+
+    @if (result.TotalPages > 1)
+    {
+        <nav class="mt-5" aria-label="Pagination">
+            <ul class="pagination justify-content-center">
+                @if (result.HasPrevious)
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(result.Page - 1)"
+                           asp-route-search="@q.Search" asp-route-gender="@q.Gender" asp-route-brand="@q.Brand" asp-route-sort="@q.Sort">@(ar ? "السابق" : "Previous")</a>
+                    </li>
+                }
+                <li class="page-item disabled"><span class="page-link">@result.Page / @result.TotalPages</span></li>
+                @if (result.HasNext)
+                {
+                    <li class="page-item">
+                        <a class="page-link" asp-action="Index" asp-route-page="@(result.Page + 1)"
+                           asp-route-search="@q.Search" asp-route-gender="@q.Gender" asp-route-brand="@q.Brand" asp-route-sort="@q.Sort">@(ar ? "التالي" : "Next")</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

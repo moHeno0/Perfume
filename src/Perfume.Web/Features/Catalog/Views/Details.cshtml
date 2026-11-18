@@ -1,0 +1,132 @@
+@using System.Globalization
+@inject Perfume.Web.Features.Wishlist.WishlistContext Wish
+@model PerfumeDetailsDto
+@{
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var accent = CatalogLabels.Accent(Model.Gender);
+    var firstAvailable = Model.Variants.FirstOrDefault(v => v.InStock);
+    var isFavorite = await Wish.ContainsAsync(Model.Id);
+    ViewData["Title"] = Model.LocalName(culture);
+}
+
+<nav class="mb-4 small">
+    <a class="pf-link-arrow" asp-action="Index">← @(ar ? "كل العطور" : "All perfumes")</a>
+</nav>
+
+<div class="row g-5 align-items-start">
+    <div class="col-lg-6">
+        <div class="pf-sticky">
+            @if (Model.Spin360 && Model.Images.Count >= 4)
+            {
+                <div class="pf-spin" data-spin data-frames="@string.Join(',', Model.Images.Select(MediaUrl.For))">
+                    <canvas role="img" aria-label="@(ar ? "اسحب لتدوير المنتج" : "Drag to rotate the product")"></canvas>
+                    <div class="pf-spin-hint">@(ar ? "اسحب للتدوير" : "Drag to rotate")</div>
+                </div>
+            }
+            else if (Model.Images.Count > 0)
+            {
+                <div class="pf-gallery" data-gallery>
+                    <div class="pf-gallery-main">
+                        <img src="@MediaUrl.For(Model.Images[0])" alt="@Model.LocalName(culture)" data-gallery-main />
+                    </div>
+                    @if (Model.Images.Count > 1)
+                    {
+                        <div class="pf-gallery-thumbs">
+                            @foreach (var image in Model.Images)
+                            {
+                                <button type="button" data-gallery-thumb="@MediaUrl.For(image)" aria-label="@(ar ? "عرض الصورة" : "Show image")">
+                                    <img src="@MediaUrl.For(image)" alt="" loading="lazy" />
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="pf-stage-card">
+                    <div class="pf-stage">
+                        <div class="pf-stage-fallback"><partial name="_BottleArt" model="accent" /></div>
+                        <canvas data-bottle data-liquid="@accent" data-label="@Model.LocalBrand(culture)" data-sub="@CatalogLabels.For(Model.Concentration, false)"
+                                aria-label="@(ar ? "عرض ثلاثي الأبعاد للزجاجة" : "3D view of the bottle")"></canvas>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+                <span class="pf-eyebrow">@Model.LocalBrand(culture)</span>
+                <h1 class="pf-title pf-product-title mt-1">@Model.LocalName(culture)</h1>
+            </div>
+            <partial name="_HeartButton" model="new HeartModel(Model.Id, isFavorite)" />
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 my-3">
+            <span class="pf-chip">@CatalogLabels.For(Model.Gender, ar)</span>
+            <span class="pf-chip">@CatalogLabels.For(Model.Concentration, ar)</span>
+        </div>
+
+        <p class="pf-lead">@Model.LocalDescription(culture)</p>
+
+        <form asp-controller="Cart" asp-action="Add" method="post" class="mt-4">
+            <h2 class="h6 mb-2">@(ar ? "اختر الحجم" : "Choose a size")</h2>
+            <div class="pf-sizes mb-4">
+                @foreach (var v in Model.Variants)
+                {
+                    var id = $"size-{v.Id}";
+                    <div class="pf-size">
+                        <input type="radio" name="variantId" id="@id" value="@v.Id"
+                               checked="@(firstAvailable is not null && v.Id == firstAvailable.Id)"
+                               disabled="@(!v.InStock)" />
+                        <label for="@id">
+                            <span class="pf-size-ml"><bdi>@v.SizeMl ml</bdi></span>
+                            <span class="pf-size-price">
+                                @if (v.InStock)
+                                {
+                                    <bdi>@CatalogLabels.Money(v.Price, v.Currency, ar)</bdi>
+                                }
+                                else
+                                {
+                                    @(ar ? "غير متوفر" : "Out of stock")
+                                }
+                            </span>
+                        </label>
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <select name="quantity" class="form-select" style="width:auto" aria-label="@(ar ? "الكمية" : "Quantity")">
+                    @for (var i = 1; i <= 10; i++)
+                    {
+                        <option value="@i">@i</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-dark btn-lg" disabled="@(firstAvailable is null)">
+                    @(ar ? "أضف للسلة" : "Add to cart")
+                </button>
+            </div>
+        </form>
+
+        <ul class="pf-perks">
+            <li>@(ar ? "منتج أصلي 100%" : "100% authentic")</li>
+            <li>@(ar ? "الدفع عند الاستلام" : "Cash on delivery")</li>
+            <li>@(ar ? "شحن مجاني فوق 3000 ج.م" : "Free shipping over 3,000 EGP")</li>
+        </ul>
+    </div>
+</div>
+
+@section Scripts {
+    @if (Model.Images.Count == 0)
+    {
+        <script type="module" src="~/js/bottle-boot.js" asp-append-version="true"></script>
+    }
+    else
+    {
+        <script src="~/js/spin.js" asp-append-version="true" defer></script>
+    }
+}

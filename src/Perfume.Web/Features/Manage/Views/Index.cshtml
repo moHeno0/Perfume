@@ -1,0 +1,44 @@
+@using System.Globalization
+@model ManageIndexViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = ar ? "حسابي والأمان" : "Account & security";
+}
+
+<div class="mb-4 reveal">
+    <span class="pf-chip">@(ar ? "حسابك" : "Your account")</span>
+    <h1 class="pf-title mt-3">@(ar ? "حسابي والأمان" : "Account & security")</h1>
+</div>
+
+@if (TempData["ManageMessage"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="pf-panel reveal">
+            <h2 class="pf-panel-title">@(ar ? "بياناتك" : "Profile")</h2>
+            <div class="fw-semibold">@Model.FullName</div>
+            <div class="d-flex align-items-center gap-2 mt-1">
+                <bdi>@Model.Email</bdi>
+                @if (Model.EmailConfirmed)
+                {
+                    <span class="badge bg-success">@(ar ? "مؤكد" : "Verified")</span>
+                }
+                else
+                {
+                    <span class="badge bg-warning text-dark">@(ar ? "غير مؤكد" : "Not verified")</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="pf-panel reveal">
+            <h2 class="pf-panel-title">@(ar ? "كلمة المرور" : "Password")</h2>
+            <p class="text-muted small">@(ar ? "غيّر كلمة المرور بشكل دوري، ولا تستخدم نفس الكلمة في موقع تاني." : "Change it regularly and never reuse it on another site.")</p>
+            <a class="btn btn-outline-dark" asp-action="ChangePassword">@(ar ? "تغيير كلمة المرور" : "Change password")</a>
+        </div>
+    </div>
+</div>

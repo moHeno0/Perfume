@@ -1,0 +1,9 @@
+<Project>
+  <!-- Applies to every project in the solution. -->
+  <PropertyGroup>
+    <!-- Warn about known-vulnerable packages, including transitive ones, at every severity. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+</Project>

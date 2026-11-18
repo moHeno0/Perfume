@@ -1,0 +1,67 @@
+@using System.Globalization
+@model ProductEditViewModel
+@{
+    var ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Form.NameEn" class="form-label">@(ar ? "الاسم (إنجليزي)" : "Name (English)")</label>
+        <input asp-for="Form.NameEn" class="form-control" dir="ltr" />
+        <span asp-validation-for="Form.NameEn" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Form.NameAr" class="form-label">@(ar ? "الاسم (عربي)" : "Name (Arabic)")</label>
+        <input asp-for="Form.NameAr" class="form-control" dir="rtl" />
+        <span asp-validation-for="Form.NameAr" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Form.DescriptionEn" class="form-label">@(ar ? "الوصف (إنجليزي)" : "Description (English)")</label>
+        <textarea asp-for="Form.DescriptionEn" class="form-control" rows="4" dir="ltr"></textarea>
+        <span asp-validation-for="Form.DescriptionEn" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Form.DescriptionAr" class="form-label">@(ar ? "الوصف (عربي)" : "Description (Arabic)")</label>
+        <textarea asp-for="Form.DescriptionAr" class="form-control" rows="4" dir="rtl"></textarea>
+        <span asp-validation-for="Form.DescriptionAr" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Form.Slug" class="form-label">Slug</label>
+        <input asp-for="Form.Slug" class="form-control" dir="ltr" placeholder="dior-sauvage-edp" />
+        <span asp-validation-for="Form.Slug" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label for="Form_BrandId" class="form-label">@(ar ? "الماركة" : "Brand")</label>
+        <select id="Form_BrandId" name="Form.BrandId" class="form-select">
+            <option value="">@(ar ? "اختر..." : "Select...")</option>
+            @foreach (var b in Model.Brands)
+            {
+                <option value="@b.Id" selected="@(Model.Form.BrandId == b.Id)">@b.NameEn / @b.NameAr</option>
+            }
+        </select>
+        <span asp-validation-for="Form.BrandId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label for="Form_Gender" class="form-label">@(ar ? "النوع" : "Gender")</label>
+        <select id="Form_Gender" name="Form.Gender" class="form-select">
+            @foreach (var g in Enum.GetValues<Gender>())
+            {
+                <option value="@g" selected="@(Model.Form.Gender == g)">@CatalogLabels.For(g, ar)</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-6">
+        <label for="Form_Concentration" class="form-label">@(ar ? "التركيز" : "Concentration")</label>
+        <select id="Form_Concentration" name="Form.Concentration" class="form-select">
+            @foreach (var c in Enum.GetValues<Concentration>())
+            {
+                <option value="@c" selected="@(Model.Form.Concentration == c)">@CatalogLabels.For(c, ar)</option>
+            }
+        </select>
+    </div>
+</div>
