@@ -33,6 +33,7 @@ internal sealed class PerfumeProductConfiguration : IEntityTypeConfiguration<Per
             .WithMany()
             .HasForeignKey(p => p.BrandId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(p => p.BrandId);
 
         builder.HasMany(p => p.Variants)
             .WithOne()
